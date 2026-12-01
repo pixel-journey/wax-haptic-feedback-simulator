@@ -24,6 +24,40 @@ export function pattern(kind: Kind, enabled: boolean): Pulse[] {
   return PATTERNS[kind].map((pulse) => ({ ...pulse }));
 }
 
+/**
+ * Prefer the host reduced-motion / no-haptics preference.
+ * When reduced is true, returns [] even if enabled would otherwise play.
+ */
+export function patternRespectingMotion(
+  kind: Kind,
+  enabled: boolean,
+  reducedMotion: boolean
+): Pulse[] {
+  if (reducedMotion) return [];
+  return pattern(kind, enabled);
+}
+
 export function onTime(pulses: readonly Pulse[]): number {
   return pulses.reduce((sum, pulse) => sum + pulse.onMs, 0);
 }
+
+/** Full timeline length including off gaps (last off still counted). */
+export function totalSpanMs(pulses: readonly Pulse[]): number {
+  return pulses.reduce((sum, pulse) => sum + pulse.onMs + pulse.offMs, 0);
+}
+
+/**
+ * Start offsets (ms) for each pulse relative to t=0.
+ * Useful for educational timelines — still not a device call.
+ */
+export function scheduleOffsets(pulses: readonly Pulse[]): number[] {
+  const offsets: number[] = [];
+  let t = 0;
+  for (const pulse of pulses) {
+    offsets.push(t);
+    t += pulse.onMs + pulse.offMs;
+  }
+  return offsets;
+}
+
+export const KINDS: Kind[] = ["confirm", "warn", "fail"];
