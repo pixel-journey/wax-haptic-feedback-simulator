@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { onTime, pattern } from "./haptic";
+import {
+  onTime,
+  pattern,
+  patternRespectingMotion,
+  scheduleOffsets,
+  totalSpanMs,
+} from "./haptic";
 
 describe("haptic pattern", () => {
   it("is empty when disabled and stays under a short on-time", () => {
@@ -18,11 +24,21 @@ describe("haptic pattern", () => {
       { onMs: 30, offMs: 0 },
     ]);
     expect(onTime(warn)).toBe(60);
+    expect(totalSpanMs(warn)).toBe(100);
   });
 
   it("returns a shallow clone so callers cannot mutate the source", () => {
     const a = pattern("confirm", true);
     a[0]!.onMs = 999;
     expect(pattern("confirm", true)[0]!.onMs).toBe(40);
+  });
+
+  it("reduced motion forces empty even when enabled", () => {
+    expect(patternRespectingMotion("fail", true, true)).toEqual([]);
+    expect(patternRespectingMotion("fail", true, false)).toHaveLength(3);
+  });
+
+  it("schedules fail pulse starts at 0, 50, 100", () => {
+    expect(scheduleOffsets(pattern("fail", true))).toEqual([0, 50, 100]);
   });
 });
