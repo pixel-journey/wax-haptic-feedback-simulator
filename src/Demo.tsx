@@ -1,22 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { onTime, pattern, type Kind } from "./haptic";
+import { useMemo, useState } from "react";
+import {
+  KINDS,
+  onTime,
+  patternRespectingMotion,
+  scheduleOffsets,
+  totalSpanMs,
+  type Kind,
+} from "./haptic";
 import { HAPTIC_MYTHS } from "./myths";
-
-const KINDS: Kind[] = ["confirm", "warn", "fail"];
 
 export function Demo() {
   const [kind, setKind] = useState<Kind>("confirm");
   const [enabled, setEnabled] = useState(true);
-  const pulses = pattern(kind, enabled);
+  const [reduced, setReduced] = useState(false);
+
+  const pulses = useMemo(
+    () => patternRespectingMotion(kind, enabled, reduced),
+    [kind, enabled, reduced]
+  );
+  const offsets = useMemo(() => scheduleOffsets(pulses), [pulses]);
+
   return (
     <main className="wrap">
       <p className="kicker">Educational reference · Pixel Journey</p>
       <h1>A pulse list, not a vibration</h1>
       <p className="lede">
-        The browser is not asked to vibrate. Turning the pattern off returns an empty
-        list. The timings stay under 200 ms of on-time.
+        The browser is not asked to vibrate. Reduced motion forces an empty list. Timings stay
+        under 200 ms of on-time.
       </p>
 
       <section
@@ -58,16 +70,23 @@ export function Demo() {
         >
           {enabled ? "on" : "off"}
         </button>
+        <button
+          type="button"
+          aria-pressed={reduced}
+          onClick={() => setReduced((value) => !value)}
+        >
+          reduced {reduced ? "on" : "off"}
+        </button>
       </div>
       <p>
-        {pulses.length} pulse{pulses.length === 1 ? "" : "s"}. On-time {onTime(pulses)}{" "}
-        ms.
+        {pulses.length} pulse{pulses.length === 1 ? "" : "s"}. On-time {onTime(pulses)} ms ·
+        span {totalSpanMs(pulses)} ms.
       </p>
       {pulses.length > 0 && (
         <ul style={{ fontFamily: "ui-monospace, monospace", fontSize: "0.85rem" }}>
           {pulses.map((p, i) => (
             <li key={i}>
-              on {p.onMs} ms · off {p.offMs} ms
+              t={offsets[i]} · on {p.onMs} ms · off {p.offMs} ms
             </li>
           ))}
         </ul>
